@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "BOSS 职位助手",
+  "version": "1.4.0",
+  "permissions": [
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.zhipin.com/*",
+    "https://zhipin.com/*"
+  ],
+  "action": {
+    "default_title": "选择已登录的 BOSS 页面",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "20": "icons/icon-20.png",
+      "24": "icons/icon-24.png",
+      "32": "icons/icon-32.png",
+      "40": "icons/icon-40.png",
+      "48": "icons/icon-48.png",
+      "64": "icons/icon-64.png",
+      "128": "icons/icon-128.png",
+      "256": "icons/icon-256.png"
+    }
+  },
+  "background": {
+    "service_worker": "open.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "20": "icons/icon-20.png",
+    "24": "icons/icon-24.png",
+    "32": "icons/icon-32.png",
+    "40": "icons/icon-40.png",
+    "48": "icons/icon-48.png",
+    "64": "icons/icon-64.png",
+    "128": "icons/icon-128.png",
+    "256": "icons/icon-256.png"
+  }
+}

@@ -1,0 +1,151 @@
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>BOSS 职位助手</title><link rel="icon" href="icons/icon-32.png">
+<style>
+/* 投递面板 */
+:root{--ink:#182629;--second:#445357;--muted:#606e72;--line:#e1e6e7;--field:#cdd5d7;--soft:#f4f6f7;--brand:#006e67;--tint:#e8f6f3;--danger:#ac342d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:white;color:var(--ink);font:14px/1.55 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:0;line-break:strict;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+h1,section,p,pre,fieldset,summary,article,div{margin:0;min-width:0}
+h1{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;padding:12px 20px;line-height:24px;text-wrap:balance}
+h1 img{width:28px;height:28px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+input,select,textarea,button{font:inherit;min-width:0;border:1px solid var(--field);border-radius:8px;background:white;color:inherit;height:36px;padding:0 10px}
+input,textarea,select{width:100%}
+select{padding:0 6px;text-overflow:ellipsis}
+textarea{padding:8px 12px;min-height:144px;resize:vertical;display:block;line-height:1.65}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+button,summary,select,input[type=checkbox]{cursor:pointer}
+button,summary{display:flex;align-items:center;gap:6px;font-weight:500}
+button{justify-content:center;white-space:nowrap;font-size:13px}
+button,summary,select,input,textarea{transition:background-color .14s ease-out,border-color .14s ease-out,color .14s ease-out}
+button:enabled:hover{background:var(--soft);border-color:#a3b0b2}
+button:enabled:active{background:#e6ecec}
+button:disabled,fieldset:disabled button,select:disabled,input:disabled,textarea:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+label{font-weight:500;color:var(--second);font-size:13px}
+small,p,#settingState{font-size:12px;color:var(--muted);line-height:20px}
+section,fieldset{border:0;padding:0}
+section:not(.group),.savebar{padding-inline:20px;border-top:1px solid var(--line)}
+.source{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding-block:12px}
+.source label{font-weight:600;font-size:14px;color:var(--ink);align-self:center}
+.tools,.url,.savebar,.taskbar,.pair,.picker,#pictureBox>div,#regions,.area-actions{display:flex;align-items:center;gap:8px}
+.tools{grid-area:1/2;justify-self:end}
+.tools button,.group button,#add,#reset,#clearAreas{background:transparent;border-color:transparent;height:28px;padding-inline:6px;color:var(--second)}
+.tools button:enabled:hover,.group button:enabled:hover,#add:enabled:hover,#reset:enabled:hover,#clearAreas:enabled:hover{color:var(--brand);background:var(--tint);border-color:transparent}
+#tabs,.url{grid-column:1/-1}
+#tabs{background:var(--soft);border-color:transparent}
+.url input{flex:1}
+.url button{padding-inline:16px}
+summary{list-style:none;min-height:44px;line-height:20px;padding-block:10px;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;margin-right:4px;width:7px;height:7px;flex:none;border-bottom:1.5px solid var(--muted);border-right:1.5px solid var(--muted);transform:rotate(45deg)}
+details[open]>summary::after{transform:rotate(225deg)}
+summary:hover{color:var(--brand)}
+summary svg{color:var(--muted)}
+details[open]{padding-bottom:12px}
+#prefs>section:first-child summary{font-size:15px;font-weight:600}
+#prefs small{display:block}
+#rules{margin-top:8px;position:relative}
+.group{display:grid;grid-template-columns:104px minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:4px 0 4px 16px;position:relative}
+.group:before{content:"";position:absolute;left:3px;width:1px;background:#a4c8c4;top:0;bottom:0}
+.group:first-child:before{top:22px}
+.group:last-child:before{bottom:22px}
+.group:only-child:before{display:none}
+.group header{display:contents}
+.group header b{grid-column:1;grid-row:1;font-size:13px;font-weight:500;line-height:20px}
+.group:first-child b{color:var(--brand);font-weight:600}
+.group b:before{content:"";position:absolute;left:0;margin-top:6px;background:white;width:8px;height:8px;box-sizing:border-box;border-radius:50%;border:2px solid #7ba7a2}
+.group:first-child b:before{background:var(--brand);border-color:var(--brand)}
+.group header button{grid-column:3;grid-row:1}
+.group header .remove{grid-column:4}
+.group article{grid-column:2;grid-row:1;display:grid;gap:4px}
+.group .join{grid-column:1;grid-row:1;justify-self:end;margin-right:4px}
+.group:first-child>.join,.condition:first-child select{display:none}
+.condition{display:flex;gap:4px;align-items:center}
+.condition input{flex:1}
+.condition select,.join{width:52px;height:28px;font-size:13px;color:var(--brand);padding-inline:4px;background:var(--tint);border-color:transparent}
+.group button.remove{color:var(--muted)}
+.group button.remove:enabled:hover,#clearAreas:enabled:hover{background:#fff2ee;color:var(--danger)}
+.condition .remove{width:24px;font-size:18px}
+#add{color:var(--brand);margin:4px 0}
+#ruleText,#result{display:block;border-left:2px solid var(--brand);background:var(--tint);color:var(--brand);padding:6px 10px;font-size:13px;line-height:20px;border-radius:0 6px 6px 0}
+.pair{margin-top:8px;align-items:flex-end}
+.pair label{flex:1;min-width:0}
+.pair input,.options input:not([type=checkbox]){display:block;margin-top:4px;font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+#result{margin-top:8px}
+.options label{display:block;margin-bottom:4px}
+.options label:not(:first-of-type){margin-top:12px}
+input[type=checkbox]{vertical-align:middle;width:16px;height:16px;accent-color:var(--brand);margin:0 4px 2px 0}
+.picker select{flex:1}
+.area-actions,#regions,#pictureBox>div{margin-block:8px;flex-wrap:wrap}
+#regions button{background:var(--tint);color:var(--brand);height:auto;min-height:32px;white-space:normal;text-align:left;border-color:transparent}
+#regions button:hover{border-color:var(--brand)}
+#photo{max-width:80px;max-height:108px;object-fit:contain;border-radius:4px;border:1px solid var(--line)}
+#pictureName{flex:1;min-width:100px;font-size:13px;color:var(--second)}
+.savebar{padding-block:8px}
+#settingState{margin-left:auto;text-align:right}
+.task{padding-block:12px;background:var(--soft)}
+.taskbar label{color:var(--ink);font-weight:600}
+#num{width:68px}
+#preview{margin-left:auto}
+#send{color:white;background:var(--brand);border-color:var(--brand);font-weight:600;padding-inline:16px}
+#send:enabled:hover{background:#005950}
+#stop:enabled{color:var(--danger);border-color:#e7bebb}
+.task p{margin-block:8px}
+#progress{font-size:14px;font-weight:600}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/20px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;max-height:144px;overflow:auto;color:var(--second);margin-top:4px}
+#records,#issues{background:var(--soft);padding:12px;border-radius:8px;margin-block:8px;max-height:256px}
+@media(max-width:520px){
+ h1,section:not(.group),.savebar{padding-inline:12px}
+ .group{grid-template-columns:100px minmax(0,1fr) auto auto}
+ .group article{grid-row:2;grid-column:1/-1}
+ .group header button:first-of-type{grid-column:3}
+ .group:last-child:before{bottom:calc(100% - 18px)}
+ .taskbar,.savebar,.tools{flex-wrap:wrap}
+ .tools{gap:0}
+ .tools button{padding-inline:4px}
+}
+@media(max-width:400px){
+ .taskbar{gap:4px}
+ .taskbar button{padding-inline:8px}
+ #send{padding-inline:8px}
+ #num{width:52px}
+ .tools svg,.taskbar svg{display:none}
+ .picker,.pair{display:grid;grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<h1><img src="icons/icon-32.png" alt="">BOSS 职位助手</h1>
+<section class="source"><label for="tabs">已打开的标签页</label><select id="tabs"></select>
+<div class="url"><input type="url" id="url" placeholder="或粘贴已打开的完整网址" aria-label="职位页网址"><button id="match">匹配</button></div>
+<div class="tools"><button id="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6l3 3m0-6v6h-6m6 3a9 9 0 0 1-15 6l-3-3m0 6v-6h6"/></svg>重新查找</button><button id="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4m10 0h4M12 3v4m0 10v4M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>定位到此页</button></div></section>
+<fieldset id="prefs" disabled>
+<section><details open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>岗位名称筛选</summary>
+<small>按组序优先匹配，先算“且”再算“或”。忽略大小写和空格。</small>
+<article id="rules"></article>
+<div><button id="add">＋ 添加条件组</button></div>
+<p id="ruleText"></p>
+<div class="pair"><label>排除词（可选）<input id="exclude" placeholder="例如 实习、兼职"></label>
+<label>试匹配<input id="sample" aria-label="岗位名试匹配" placeholder="输入岗位名称"></label></div><output id="result" hidden></output>
+</details></section>
+<section class="options"><details><summary id="regionSummary">求职期望与地区</summary>
+<label>求职期望标签 · 与页面一致<input id="targetLabel" placeholder="例如 前端工程师（上海）"></label>
+<label for="province">地区 · 多选，满足任一即可</label>
+<div class="picker"><select id="province" aria-label="省份"></select><select id="city" aria-label="城市"></select><select id="county" aria-label="区县"></select></div>
+<div class="area-actions"><button id="addArea">＋ 添加地区</button><button id="clearAreas">清空地区</button></div>
+<div id="regions" aria-live="polite"></div><small>可添加全省、全市或具体区县。点击已选地区可移除，清空后不限地区。</small>
+</details></section>
+<section class="options"><details><summary id="contentSummary">发送内容</summary>
+<label><input type="checkbox" id="useText"> 发送文字</label>
+<textarea id="message" aria-label="发送文字" placeholder="输入打招呼文案"></textarea>
+<label><input type="checkbox" id="useImage"> 发送图片</label>
+<article id="pictureBox" hidden>
+<div><img id="photo" hidden alt="待发图片预览"><span id="pictureName" aria-live="polite"></span><button id="chooseFile">上传图片</button></div>
+<input hidden id="file" type="file" aria-label="选择发送图片" accept="image/png,image/jpeg,image/webp">
+<small>支持 PNG、JPG、WebP。图片保存在本机，正式发送时上传。</small></article>
+</details></section>
+<div class="savebar"><button id="save">保存设置</button><button id="reset">恢复默认</button><span role="status" id="settingState">正在读取设置</span></div>
+</fieldset>
+<section class="task"><div class="taskbar"><label for="num">任务数</label><input id="num" type="number" min="1" max="100" step="1" value="1"><button id="preview">仅预览</button><button id="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-3-8-8-3Z M11 13 21 3"/></svg>正式发送</button><button id="stop" disabled>停止</button></div>
+<p>每步最多等 10 秒。异常岗位占 1 次名额，记录后跳过，不重发。</p>
+<strong id="progress">任务范围 1–100</strong><pre id="log" role="status"></pre></section><section><details id="reports"><summary>异常报告 · 仅保存在本机</summary><select id="batch" aria-label="选择任务批次"></select><pre id="issues">暂无报告</pre><button id="export">导出本批 JSON</button></details></section><section><details id="history"><summary id="total">本地投递记录</summary><pre id="records"></pre></details></section><script src="areas.js"></script><script src="settings.js"></script><script src="panel.js"></script></html>

@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/README.md
+!/GUIDE.md
+!/extension/
+!/extension/manifest.json
+!/extension/index.html
+!/extension/areas-LICENSE.txt
+!/extension/areas.js
+!/extension/open.js
+!/extension/settings.js
+!/extension/panel.js
+!/extension/page.js
+!/extension/icons/
+!/extension/icons/icon-[0-9]*.png
