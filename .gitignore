@@ -13,3 +13,9 @@
 !/extension/page.js
 !/extension/icons/
 !/extension/icons/icon-[0-9]*.png
+
+!/extension/panel.css
+!/extension/review.js
+!/extension/workspace.js
+!/JD-Start.cmd
+!/jd-service.cjs

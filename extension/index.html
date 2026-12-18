@@ -1,151 +1,68 @@
-<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>BOSS 职位助手</title><link rel="icon" href="icons/icon-32.png">
-<style>
-/* 投递面板 */
-:root{--ink:#182629;--second:#445357;--muted:#606e72;--line:#e1e6e7;--field:#cdd5d7;--soft:#f4f6f7;--brand:#006e67;--tint:#e8f6f3;--danger:#ac342d}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:white;color:var(--ink);font:14px/1.55 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:0;line-break:strict;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-h1,section,p,pre,fieldset,summary,article,div{margin:0;min-width:0}
-h1{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;padding:12px 20px;line-height:24px;text-wrap:balance}
-h1 img{width:28px;height:28px}
-svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
-input,select,textarea,button{font:inherit;min-width:0;border:1px solid var(--field);border-radius:8px;background:white;color:inherit;height:36px;padding:0 10px}
-input,textarea,select{width:100%}
-select{padding:0 6px;text-overflow:ellipsis}
-textarea{padding:8px 12px;min-height:144px;resize:vertical;display:block;line-height:1.65}
-input::placeholder,textarea::placeholder{color:var(--muted)}
-button,summary,select,input[type=checkbox]{cursor:pointer}
-button,summary{display:flex;align-items:center;gap:6px;font-weight:500}
-button{justify-content:center;white-space:nowrap;font-size:13px}
-button,summary,select,input,textarea{transition:background-color .14s ease-out,border-color .14s ease-out,color .14s ease-out}
-button:enabled:hover{background:var(--soft);border-color:#a3b0b2}
-button:enabled:active{background:#e6ecec}
-button:disabled,fieldset:disabled button,select:disabled,input:disabled,textarea:disabled{opacity:.55;cursor:default}
-:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-label{font-weight:500;color:var(--second);font-size:13px}
-small,p,#settingState{font-size:12px;color:var(--muted);line-height:20px}
-section,fieldset{border:0;padding:0}
-section:not(.group),.savebar{padding-inline:20px;border-top:1px solid var(--line)}
-.source{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding-block:12px}
-.source label{font-weight:600;font-size:14px;color:var(--ink);align-self:center}
-.tools,.url,.savebar,.taskbar,.pair,.picker,#pictureBox>div,#regions,.area-actions{display:flex;align-items:center;gap:8px}
-.tools{grid-area:1/2;justify-self:end}
-.tools button,.group button,#add,#reset,#clearAreas{background:transparent;border-color:transparent;height:28px;padding-inline:6px;color:var(--second)}
-.tools button:enabled:hover,.group button:enabled:hover,#add:enabled:hover,#reset:enabled:hover,#clearAreas:enabled:hover{color:var(--brand);background:var(--tint);border-color:transparent}
-#tabs,.url{grid-column:1/-1}
-#tabs{background:var(--soft);border-color:transparent}
-.url input{flex:1}
-.url button{padding-inline:16px}
-summary{list-style:none;min-height:44px;line-height:20px;padding-block:10px;gap:8px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";margin-left:auto;margin-right:4px;width:7px;height:7px;flex:none;border-bottom:1.5px solid var(--muted);border-right:1.5px solid var(--muted);transform:rotate(45deg)}
-details[open]>summary::after{transform:rotate(225deg)}
-summary:hover{color:var(--brand)}
-summary svg{color:var(--muted)}
-details[open]{padding-bottom:12px}
-#prefs>section:first-child summary{font-size:15px;font-weight:600}
-#prefs small{display:block}
-#rules{margin-top:8px;position:relative}
-.group{display:grid;grid-template-columns:104px minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:4px 0 4px 16px;position:relative}
-.group:before{content:"";position:absolute;left:3px;width:1px;background:#a4c8c4;top:0;bottom:0}
-.group:first-child:before{top:22px}
-.group:last-child:before{bottom:22px}
-.group:only-child:before{display:none}
-.group header{display:contents}
-.group header b{grid-column:1;grid-row:1;font-size:13px;font-weight:500;line-height:20px}
-.group:first-child b{color:var(--brand);font-weight:600}
-.group b:before{content:"";position:absolute;left:0;margin-top:6px;background:white;width:8px;height:8px;box-sizing:border-box;border-radius:50%;border:2px solid #7ba7a2}
-.group:first-child b:before{background:var(--brand);border-color:var(--brand)}
-.group header button{grid-column:3;grid-row:1}
-.group header .remove{grid-column:4}
-.group article{grid-column:2;grid-row:1;display:grid;gap:4px}
-.group .join{grid-column:1;grid-row:1;justify-self:end;margin-right:4px}
-.group:first-child>.join,.condition:first-child select{display:none}
-.condition{display:flex;gap:4px;align-items:center}
-.condition input{flex:1}
-.condition select,.join{width:52px;height:28px;font-size:13px;color:var(--brand);padding-inline:4px;background:var(--tint);border-color:transparent}
-.group button.remove{color:var(--muted)}
-.group button.remove:enabled:hover,#clearAreas:enabled:hover{background:#fff2ee;color:var(--danger)}
-.condition .remove{width:24px;font-size:18px}
-#add{color:var(--brand);margin:4px 0}
-#ruleText,#result{display:block;border-left:2px solid var(--brand);background:var(--tint);color:var(--brand);padding:6px 10px;font-size:13px;line-height:20px;border-radius:0 6px 6px 0}
-.pair{margin-top:8px;align-items:flex-end}
-.pair label{flex:1;min-width:0}
-.pair input,.options input:not([type=checkbox]){display:block;margin-top:4px;font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;color:var(--ink)}
-#result{margin-top:8px}
-.options label{display:block;margin-bottom:4px}
-.options label:not(:first-of-type){margin-top:12px}
-input[type=checkbox]{vertical-align:middle;width:16px;height:16px;accent-color:var(--brand);margin:0 4px 2px 0}
-.picker select{flex:1}
-.area-actions,#regions,#pictureBox>div{margin-block:8px;flex-wrap:wrap}
-#regions button{background:var(--tint);color:var(--brand);height:auto;min-height:32px;white-space:normal;text-align:left;border-color:transparent}
-#regions button:hover{border-color:var(--brand)}
-#photo{max-width:80px;max-height:108px;object-fit:contain;border-radius:4px;border:1px solid var(--line)}
-#pictureName{flex:1;min-width:100px;font-size:13px;color:var(--second)}
-.savebar{padding-block:8px}
-#settingState{margin-left:auto;text-align:right}
-.task{padding-block:12px;background:var(--soft)}
-.taskbar label{color:var(--ink);font-weight:600}
-#num{width:68px}
-#preview{margin-left:auto}
-#send{color:white;background:var(--brand);border-color:var(--brand);font-weight:600;padding-inline:16px}
-#send:enabled:hover{background:#005950}
-#stop:enabled{color:var(--danger);border-color:#e7bebb}
-.task p{margin-block:8px}
-#progress{font-size:14px;font-weight:600}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/20px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;max-height:144px;overflow:auto;color:var(--second);margin-top:4px}
-#records,#issues{background:var(--soft);padding:12px;border-radius:8px;margin-block:8px;max-height:256px}
-@media(max-width:520px){
- h1,section:not(.group),.savebar{padding-inline:12px}
- .group{grid-template-columns:100px minmax(0,1fr) auto auto}
- .group article{grid-row:2;grid-column:1/-1}
- .group header button:first-of-type{grid-column:3}
- .group:last-child:before{bottom:calc(100% - 18px)}
- .taskbar,.savebar,.tools{flex-wrap:wrap}
- .tools{gap:0}
- .tools button{padding-inline:4px}
-}
-@media(max-width:400px){
- .taskbar{gap:4px}
- .taskbar button{padding-inline:8px}
- #send{padding-inline:8px}
- #num{width:52px}
- .tools svg,.taskbar svg{display:none}
- .picker,.pair{display:grid;grid-template-columns:1fr}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-<h1><img src="icons/icon-32.png" alt="">BOSS 职位助手</h1>
-<section class="source"><label for="tabs">已打开的标签页</label><select id="tabs"></select>
-<div class="url"><input type="url" id="url" placeholder="或粘贴已打开的完整网址" aria-label="职位页网址"><button id="match">匹配</button></div>
-<div class="tools"><button id="scan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6l3 3m0-6v6h-6m6 3a9 9 0 0 1-15 6l-3-3m0 6v-6h6"/></svg>重新查找</button><button id="focus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4m10 0h4M12 3v4m0 10v4M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>定位到此页</button></div></section>
+<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>BOSS 职位助手</title>
+<link rel="icon" href="icons/icon-32.png"><link rel="stylesheet" href="panel.css">
+<body><main>
+<header class="mast"><div class="line"><img src="icons/icon-32.png" alt="" width="25"><h1>BOSS 职位助手</h1><span class="push" id="connected"></span>
+<button id="gear" class="plain" aria-label="设置" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button></div>
+<div id="tools" hidden class="line"><button id="save">保存设置</button><button id="reset">恢复默认</button><small>筛选与发送内容</small></div>
+<details id="source"><summary><span id="current">选择已登录的职位页</span></summary>
+<select id="tabs" aria-label="已打开的 BOSS 页面"></select>
+<div class="line"><input type="url" id="url" placeholder="粘贴已打开的完整网址" aria-label="职位页网址"><button id="match">匹配</button></div>
+<div class="line"><button id="scan">重新查找</button><button id="focus">定位到此页</button></div>
+<small>请先登录 BOSS 直聘，进入求职者的双栏职位列表。</small></details></header>
+<section id="today">
+<div class="line"><h2>今日投递</h2><small class="push">按本机沟通记录统计</small></div>
+<div class="line"><b id="spent">—</b><span class="muted">/</span><input aria-label="每日上限" title="点击编辑每日上限" id="daily" type="number" min="1" required><strong class="push" id="quota" aria-live="polite"></strong></div>
+<progress id="balance" max="150" value="0"></progress>
+<label class="line"><b>逐岗投递（AI）</b><input id="aiMode" class="push" role="switch" type="checkbox" autocomplete="off" aria-controls="aiSettings"></label>
+<small id="keywordHint">按关键词和地区筛选，自动跳过已沟通岗位</small></section>
 <fieldset id="prefs" disabled>
-<section><details open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>岗位名称筛选</summary>
-<small>按组序优先匹配，先算“且”再算“或”。忽略大小写和空格。</small>
-<article id="rules"></article>
-<div><button id="add">＋ 添加条件组</button></div>
-<p id="ruleText"></p>
-<div class="pair"><label>排除词（可选）<input id="exclude" placeholder="例如 实习、兼职"></label>
-<label>试匹配<input id="sample" aria-label="岗位名试匹配" placeholder="输入岗位名称"></label></div><output id="result" hidden></output>
-</details></section>
-<section class="options"><details><summary id="regionSummary">求职期望与地区</summary>
-<label>求职期望标签 · 与页面一致<input id="targetLabel" placeholder="例如 前端工程师（上海）"></label>
-<label for="province">地区 · 多选，满足任一即可</label>
+<details id="basic"><summary><b>基本信息</b><small id="basicInfo"></small></summary>
+<label>求职期望标签 · 与职位页一致<input id="targetLabel" placeholder="填写页面上的完整标签"></label>
+<label for="province">投递地区</label>
 <div class="picker"><select id="province" aria-label="省份"></select><select id="city" aria-label="城市"></select><select id="county" aria-label="区县"></select></div>
-<div class="area-actions"><button id="addArea">＋ 添加地区</button><button id="clearAreas">清空地区</button></div>
-<div id="regions" aria-live="polite"></div><small>可添加全省、全市或具体区县。点击已选地区可移除，清空后不限地区。</small>
-</details></section>
-<section class="options"><details><summary id="contentSummary">发送内容</summary>
-<label><input type="checkbox" id="useText"> 发送文字</label>
-<textarea id="message" aria-label="发送文字" placeholder="输入打招呼文案"></textarea>
+<div class="line"><button id="addArea">＋ 添加地区</button><button id="clearAreas">不限地区</button></div>
+<div id="regions" aria-live="polite"></div>
+<div class="line"><label><input type="checkbox" id="useText"> 打招呼文本</label><small class="push" id="chars"></small><button id="expand">展开编辑</button></div>
+<textarea id="message" aria-label="发送文字" rows="4" placeholder="输入打招呼文案"></textarea>
 <label><input type="checkbox" id="useImage"> 发送图片</label>
-<article id="pictureBox" hidden>
-<div><img id="photo" hidden alt="待发图片预览"><span id="pictureName" aria-live="polite"></span><button id="chooseFile">上传图片</button></div>
-<input hidden id="file" type="file" aria-label="选择发送图片" accept="image/png,image/jpeg,image/webp">
-<small>支持 PNG、JPG、WebP。图片保存在本机，正式发送时上传。</small></article>
-</details></section>
-<div class="savebar"><button id="save">保存设置</button><button id="reset">恢复默认</button><span role="status" id="settingState">正在读取设置</span></div>
-</fieldset>
-<section class="task"><div class="taskbar"><label for="num">任务数</label><input id="num" type="number" min="1" max="100" step="1" value="1"><button id="preview">仅预览</button><button id="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7 18-3-8-8-3Z M11 13 21 3"/></svg>正式发送</button><button id="stop" disabled>停止</button></div>
-<p>每步最多等 10 秒。异常岗位占 1 次名额，记录后跳过，不重发。</p>
-<strong id="progress">任务范围 1–100</strong><pre id="log" role="status"></pre></section><section><details id="reports"><summary>异常报告 · 仅保存在本机</summary><select id="batch" aria-label="选择任务批次"></select><pre id="issues">暂无报告</pre><button id="export">导出本批 JSON</button></details></section><section><details id="history"><summary id="total">本地投递记录</summary><pre id="records"></pre></details></section><script src="areas.js"></script><script src="settings.js"></script><script src="panel.js"></script></html>
+<article id="pictureBox" hidden><div class="line"><button id="viewPhoto" aria-label="查看大图"><img id="photo" hidden alt="待发图片预览"></button><small id="pictureName"></small><button id="chooseFile">上传图片</button><button id="removeFile">删除</button></div>
+<input hidden id="file" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG、JPG、WebP · 仅在正式发送时上传</small></article>
+</details>
+<details id="keywords"><summary><b>关键词筛选</b><small id="keywordInfo"></small></summary>
+<small>按组优先匹配，先算「且」再算「或」。忽略大小写和空格。</small>
+<article id="rules"></article><button id="add">＋ 添加条件组</button>
+<label for="excludeWord">排除关键词</label><div id="negative"></div><input id="exclude" hidden>
+<p id="ruleText"></p><label>试匹配<input id="sample" placeholder="输入岗位名称"></label><output id="result" hidden></output>
+</details></fieldset>
+<div id="notice" hidden><span id="settingState" role="status"></span><button id="saveNow">保存设置</button></div>
+<details id="aiSettings" hidden><summary><b>逐岗投递设置</b><small id="policy"></small></summary>
+<details><summary id="service">检查 AI 服务</summary><p id="serviceHelp"></p><button id="ping">重新检测</button></details>
+<details><summary>求职档案与方向</summary>
+<small>仅在分析岗位时，将档案、偏好、相关案例与岗位描述交给 Codex。请勿填写联系方式。</small>
+<label>个人背景<textarea id="bio" maxlength="2500" rows="4"></textarea></label><button id="importBio">从打招呼文本导入</button>
+<div id="directions"></div><div id="flexibility"></div>
+<label>补充判断要求<textarea id="extra" maxlength="1200" rows="3"></textarea></label>
+<button id="profileReset">恢复档案默认值</button><small id="savedProfile"></small></details>
+<details><summary id="caseCount">历史反馈</summary><div id="cases"></div></details>
+<label><input type="checkbox" id="custom"> 自定义达标分数</label>
+<small id="autotip">AI 综合判断是否投递，评分仅供参考。禁止方向始终排除。</small>
+<div id="scoring"><label class="line">达标分数<input id="threshold" type="number" min="0" max="100" required></label>
+<label><input type="checkbox" id="priority"> 重点方向放宽</label>
+<label id="lowLine" class="line">最低分数<input id="low" type="number" min="0" max="100" required></label></div>
+</details>
+<details id="task" open><summary><b>本次任务</b><small id="phase">待开始</small></summary>
+<progress id="meter" value="0" max="10" hidden></progress>
+<div id="stats"></div><div id="latest" role="status"></div>
+<div id="choices" hidden></div>
+<div id="switcher" class="line" hidden><button id="sent">已投递</button><button id="skips">已跳过</button><button id="faults">异常</button></div>
+<div id="outcomes"></div>
+<details><summary>运行日志</summary><div id="progress">任务范围 1–100</div><pre id="log"></pre></details>
+<details id="reports"><summary>异常报告</summary><select id="batch" aria-label="任务批次"></select><pre id="issues">暂无报告</pre><button id="export">导出本批 JSON</button></details></details>
+<details id="history"><summary><b>本地投递记录</b><small id="total"></small></summary>
+<div class="line"><select id="range" aria-label="日期范围"><option value="today">今日</option><option value="all">全部</option><option value="date">自定义日期</option></select><input type="search" id="search" placeholder="搜索岗位、公司或招聘者"></div>
+<div id="dates" class="line" hidden><input type="date" id="from" aria-label="起始日期">至<input type="date" id="to" aria-label="结束日期"></div><div id="records"></div></details>
+</main>
+<footer><span id="busyText"></span><div id="stepper" class="line"><label for="num">任务数</label><button id="minus" aria-label="减少任务">−</button><input id="num" type="number" min="1" max="100" value="10"><button id="plus" aria-label="增加任务">＋</button></div>
+<button id="review" hidden>AI 筛选</button><button id="autoRun" class="primary">开始投递</button><button id="back" hidden>返回</button><button id="send" hidden class="primary" disabled>确认投递</button><button id="stop" hidden disabled>停止任务</button></footer>
+<dialog id="viewer"><form method="dialog"><button>关闭</button></form><img alt="图片预览" id="large"></dialog>
+<script src="areas.js"></script><script src="settings.js"></script><script src="workspace.js"></script><script src="panel.js"></script><script src="review.js"></script></body></html>

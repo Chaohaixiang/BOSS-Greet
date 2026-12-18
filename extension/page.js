@@ -34,7 +34,7 @@ if(listOp){
   globalThis.previousCards=null
  }
  if(all('.job-list-box [aria-busy=true],.job-list-container .loading,.job-list-box .loading').some(visible)){
-  if(op==='start')throw Error('列表正在更新，已取消此次沟通')
+  if(op==='start')return {blocked:'列表正在更新，已取消此次沟通'}
   return null
  }
 }
@@ -64,7 +64,10 @@ const items=((nodes,sel)=>nodes.flatMap(n=>{
       return parts.some(part=>part===key||part===key+'区'||part===key+'市'||part===key+'县'||
        (part.includes('市')&&part.split('市').at(-1)===key+'区'))
     })?location:''):location
-    return title && company ? [{title,company,id,area:area||'',index:nodes.indexOf(n)}] : []
+    return title && company ? [{title,company,id,area:area||'',location,
+     salary:get('.job-salary,.salary,.red,.job-pay')||'',
+     link:n.querySelector('a[href*="/job_detail/"]')?.href||'',
+     index:nodes.indexOf(n)}] : []
   }))(all(cards),cards)
 if(op==='list')return items
 if(op==='more'){
@@ -74,7 +77,7 @@ if(op==='more'){
 }
 if(['pick','detail','start'].includes(op)){
  const item=one(items.filter(i=>i.index===j.index&&i.id===j.id&&i.title===j.title&&i.company===j.company&&i.area===j.area&&(!scope.areas.length||i.area)))
- if(!item){if(op==='pick')return false;throw Error('当前职位或地区已变化')}
+ if(!item){if(op==='start')return {blocked:'岗位或地区变化'};if(op==='pick')return false;throw Error('当前职位或地区已变化')}
  if(op==='pick'){
  const el=all(cards)[item.index]
  el.scrollIntoView({block:'center'})
@@ -97,14 +100,23 @@ if(op==='detail'||op==='start'){
         const name=d.querySelector('.boss-name,.boss-info h2,.boss-info .name,.job-boss-info h2,.boss-info h3,.boss-info .boss-title')?.innerText?.trim().split(/\s/)[0]
           || d.innerText.match(/(?:^|\n)\s*([^\s]{1,5}(?:先生|女士))/)?.[1]
         if(!name)continue
-        return {action,name,company}
+        const block=d.querySelector('.job-sec-text,.job-detail-description,.job-description,.job-desc,.job-detail-content .text,.job-detail-section .text')
+        const raw=block?.innerText||d.innerText.split(/职位描述|岗位描述/)[1]||''
+        const jd=raw.split(/工作地址|公司介绍|工商信息|与BOSS随时沟通/)[0].split(name)[0].trim()
+        const top=d.innerText.split(/职位描述|岗位描述/)[0]
+        return {action,name,company,jd:jd.length>=30?jd:'',
+         salary:top.match(/\d+(?:\.\d+)?[-~]\d+(?:\.\d+)?[kK万千](?:·\d+薪)?|面议/)?.[0]||j.salary||'',
+         degree:top.match(/博士|硕士|本科|大专|高中|中专|学历不限/)?.[0]||'',
+         experience:top.match(/经验不限|应届生|\d+(?:[-~]\d+)?年(?:以上|以内)?/)?.[0]||'',
+         link:j.link||d.querySelector('a[href*="/job_detail/"]')?.href||''}
       }
     }
   })({j,cards})
  if(op==='detail')return info
- if(!info||info.action!=='立即沟通'||info.name!==who.name||info.company!==who.company)throw Error('职位详情变化')
+ if(who?.jd&&info?.jd!==who.jd)return {blocked:'岗位描述已变化'}
+ if(!info||info.action!=='立即沟通'||info.name!==who.name||info.company!==who.company)return {blocked:'职位详情变化'}
  const b=one(button(document,/^立即沟通$/))
- if(!b)throw Error('沟通按钮不唯一')
+ if(!b)return {blocked:'沟通按钮不唯一'}
  b.click()
  return true
 }

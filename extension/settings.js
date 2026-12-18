@@ -30,7 +30,7 @@ let selectedAreas=new Set()
 function renderAreas(){
  const tags=[...selectedAreas].map(code=>{
   const b=document.createElement('button')
-  b.textContent=areaPath(code)+' ×'
+  b.title=areaPath(code);b.textContent=(areaNames[code]||code)+' ×'
   b.onclick=()=>{selectedAreas.delete(code);renderAreas();refresh()}
   return b
  })
@@ -81,7 +81,7 @@ function titleTier(title,c=config){
 }
 function filters(){
  const codes=[...selectedAreas]
- return {label:el('targetLabel').value.trim(),codes,areas:codes.map(areaPath),exclude:terms(el('exclude').value),
+ return {label:el('targetLabel').value.trim(),codes,areas:codes.map(areaPath),exclude:terms(el('exclude').value+'、'+(el('excludeWord')?.value||'')),
  rules:[...el('rules').children].map(row=>({join:row.querySelector('.join').value,
  conditions:[...row.querySelectorAll('.condition')].map(line=>({join:line.querySelector('select').value,word:line.querySelector('input').value.trim()}))}))}
 }
@@ -111,19 +111,24 @@ function group(g={words:['']}){
   line.prepend(relation('与上一条件的关系',t.join))
   const input=line.querySelector('input')
   input.value=t.word||''
+  input.onkeydown=e=>{
+   if(e.key!=='Enter'||e.isComposing||!input.value.trim())return
+   e.preventDefault();input.blur()
+   row.querySelector('header button').focus()
+  }
   line.querySelector('button').onclick=()=>{line.remove();refresh()}
   list.append(line)
   return input
  }
  const conditions=g.conditions||g.words.map(word=>({word,join:g.all?'all':'any'}))
  conditions.forEach(add)
- row.querySelector('header button').onclick=()=>{add().focus();refresh()}
+ row.querySelector('header button').onclick=()=>{(list.querySelector('input:placeholder-shown')||add()).focus();refresh()}
  row.querySelector('header .remove').onclick=()=>{row.remove();refresh()}
  el('rules').append(row)
  return row
 }
 function status(s,bad=false){
- el('settingState').textContent=s
+ el('notice').hidden=!bad;el('settingState').textContent=s
  el('settingState').style.color=bad?'#ad3027':'#006963'
 }
 function refresh(changed=true){
@@ -131,7 +136,7 @@ function refresh(changed=true){
  el('ruleText').textContent=describe(c)
  el('result').hidden=!s
  const tier=titleTier(s,c)
- el('result').textContent=tier?'匹配 · 第 '+tier+' 组'+(tier===1?'（最优先）':''):'不匹配'
+ el('result').textContent=tier?'匹配 · 第 '+tier+' 组'+(tier===1?'（最优先）':''):'不匹配 · '+(c.exclude.some(w=>normalize(s).includes(normalize(w)))?'命中排除词':'未满足关键词条件')
  ;[...el('rules').children].forEach((row,i)=>{
   row.querySelector('b').textContent='第 '+(i+1)+' 组'+(i?'':' · 最优先')
   row.querySelector('header .remove').hidden=c.rules.length===1
@@ -142,9 +147,11 @@ function refresh(changed=true){
  el('chooseFile').textContent=chosen?'更换图片':'上传图片'
  el('pictureName').textContent=chosen?chosen.name+' · '+Math.ceil(chosen.size/1024)+' KB':'请选择要发送的图片'
  const labels=c.codes.map(code=>areaNames[code]||code)
- el('regionSummary').textContent=(c.label||'请填写标签')+' · '+(labels.join('、')||'不限地区')
- el('contentSummary').textContent='发送内容 · '+([el('useText').checked?'文字 '+el('message').value.trim().length+' 字':'',el('useImage').checked?'图片 '+(chosen?.name||'待选择'):''].filter(Boolean).join(' + ')||'未选择')
- if(changed)status('有改动，预览或运行时自动保存',true)
+ el('basicInfo').textContent=[c.label,labels.length?labels.length+' 个地区':'不限地区',el('useText').checked?el('message').value.trim().length+' 字':'',el('useImage').checked?(chosen?'1 张图片':'待上传'):''].filter(Boolean).join(' · ')
+ el('keywordInfo').textContent=describe(c).replace('岗位名包含 ','')
+ el('chars').textContent=el('message').value.trim().length+' 字'
+ el('viewPhoto').hidden=el('removeFile').hidden=!chosen
+ if(changed)status('有改动，投递时自动保存',true)
 }
 const dbReady=new Promise((resolve,reject)=>{
  const r=indexedDB.open('boss-assistant-settings',1)
@@ -179,7 +186,7 @@ async function draw(c){
  el('rules').replaceChildren()
  c.rules.forEach(group)
 
- el('exclude').value=c.exclude.join('、')
+ el('exclude').value=c.exclude.join('、'); exclusionInput(c.exclude)
  selectedAreas=new Set(c.codes||c.areas.map(name=>migrateArea(name,c.label)))
  el('province').value=''
  provinceChanged();renderAreas()
@@ -218,11 +225,16 @@ async function payload(c){
  const base64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(c.file)})
  return {ratio,base64,mime:c.file.type,filename:c.file.name}
 }
+function exclusionInput(words){
+ tagEditor(el('negative'),words,'添加排除词',list=>{
+  el('exclude').value=list.join('、');refresh()
+ },'excludeWord')
+}
 el('prefs').oninput=e=>{if(!['province','city','county','file'].includes(e.target.id))refresh(e.target.id!=='sample')}
 el('add').onclick=()=>{group().querySelector('input').focus();refresh()}
-el('save').onclick=async()=>{
+el('saveNow').onclick=el('save').onclick=async()=>{
  el('prefs').disabled=true
- try{await saveOptions()}catch(e){status(e.message,true)}finally{el('prefs').disabled=false}
+ try{await saveOptions();el('tools').hidden=true;el('gear').setAttribute('aria-expanded','false')}catch(e){status(e.message,true)}finally{el('prefs').disabled=false}
 }
 async function changeFile(task){
  loadingFile=true
@@ -232,6 +244,9 @@ async function changeFile(task){
  }finally{el('file').value='';loadingFile=false;el('prefs').disabled=false}
 }
 el('file').onchange=()=>{const f=el('file').files[0];if(f)changeFile(async()=>{await setPicture(f);el('useImage').checked=true})}
+el('expand').onclick=()=>{const t=el('message');t.rows=t.rows===4?14:4;el('expand').textContent=t.rows===4?'展开编辑':'收起编辑'}
+el('viewPhoto').onclick=()=>{el('large').src=previewUrl;el('viewer').showModal()}
+el('removeFile').onclick=()=>changeFile(async()=>{await setPicture(null);el('useImage').checked=false})
 el('chooseFile').onclick=()=>el('file').click()
 el('reset').onclick=()=>{if(confirm('恢复默认筛选、文案并清除图片？保存后生效。'))changeFile(async()=>draw(await originalOptions()))}
 const settingsReady=(async()=>{
