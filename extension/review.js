@@ -1,6 +1,6 @@
 let reviewing=false,controller,results=[],sourceKey=''
 const cardId=j=>JSON.stringify([j.id,j.company,j.title,j.area])
-const reviewKey=()=>JSON.stringify([$('tabs').value,filters(),profile])
+const reviewKey=()=>JSON.stringify([$('tabs').value,filters(),rules,profile,greetingSignature(),$('message').value])
 function chosenJobs(){return results.filter(x=>x.box?.checked&&!x.used)}
 let usedToday=null,quotaDay='',sendingBatch=false
 const dayKey=()=>new Date().toLocaleDateString('sv-SE')
@@ -18,7 +18,10 @@ function validPolicy(){
 async function dailyKeys(history,day){
  const {jdAttempts:a}=await chrome.storage.local.get('jdAttempts')
  const keys=new Set(a?.day===day?a.keys:[])
- for(const [key,row] of history)if(new Date(row.time).toLocaleDateString('sv-SE')===day)keys.add(key)
+ for(const [key,row] of history)if(new Date(row.time).toLocaleDateString('sv-SE')===day){
+  if(row.recruiter)keys.delete(applicationKey({...row,recruiter:''}))
+  keys.add(key)
+ }
  return keys
 }
 async function refreshQuota(){
@@ -58,7 +61,7 @@ function preselect(){
 }
 function updateCount(){
  const n=chosenJobs().length,left=remaining(),busy=reviewing||sendingBatch
- $('quota').textContent=!validPolicy()?'请检查上限与分数范围':!usedToday?'核对中':!left?'今日额度已用完':n>left?'请减少勾选':'剩余 '+left+' 次'
+ $('quota').textContent=!validPolicy()?'请检查上限与分数':!usedToday?'核对中':!left?'今日额度已用完':n>left?'请减少勾选':'剩余 '+left+' 次'
  footerState()
  $('send').textContent='确认投递（'+n+'）'
  $('autoRun').disabled=busy||!left
@@ -66,14 +69,15 @@ function updateCount(){
  for(const r of results)if(r.box)r.box.disabled=busy||!!r.used
 }
 function showMode(){
+ showGreeting()
  const ai=$('aiMode').checked
- for(const id of ['aiSettings','review','send','choices'])$(id).hidden=!ai
+ for(const id of ['aiSettings','send','choices'])$(id).hidden=!ai
  $('keywordHint').hidden=ai
  $('autoRun').textContent=ai?'开始逐岗投递':'开始投递'
  updateCount()
 }
 $('aiMode').checked=false
-$('aiMode').onchange=()=>{showMode();if($('aiMode').checked)checkService()}
+$('aiMode').onchange=showMode
 loadPolicy()
 showMode()
 for(const id of ['daily','threshold','priority','low','custom'])$(id).oninput=()=>{
@@ -126,61 +130,92 @@ function paint(){
    label.append(r.score+' 分 · '+r.job.title)
    const meta=document.createElement('small'),reason=document.createElement('p')
    meta.textContent=[r.job.company,r.job.area,r.who.name].join(' · ')
+   meta.append(' · ',payBadge({salary:r.who.salary||r.job.salary,salaryImage:r.who.salaryImage||r.job.salaryImage}))
    reason.textContent=decisionReason(r)
    const full=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('div')
    title.textContent='查看 JD';body.textContent=r.who.jd
    full.append(title,body)
    r.note=document.createElement('strong')
-   row.append(label,meta,reason,full,feedback({...r.job,...r.who,pass:eligible(r)}),r.note);section.append(row)
+   row.append(label,meta,reason,full)
+   if(level!=='跳过'&&$('useText').checked){
+    r.draft??=fixedDraft('生成中断，请核对后再投递')
+    if(r.draft.text)row.append(draftEditor(r))
+   }
+   row.append(feedback({...r.job,...r.who,pass:eligible(r)}),r.note);section.append(row)
   }
   host.append(section)
  }
  preselect()
 }
+const judging=new Set()
+function abortJudgments(){for(const c of judging)c.abort()}
 async function classifyJobs(items,single=false){
- controller=new AbortController()
- const timer=setTimeout(()=>controller.abort(),160000)
- const mask=s=>s.replace(/[\w.+-]+@[\w.-]+|(?:\+?86)?1[3-9][\d -]{9,14}|https?:\/\/\S+|(?:微信|电话|联系人|邮箱|联系我)[：:\s]*\S+/gi,'[已隐藏]')
+ if(!items.length)return requestVerdict([],single,0)
+ const data=await Promise.all(items.map((r,i)=>requestVerdict([r],single,i))).catch(e=>{abortJudgments();throw e})
+ if(single)return data
+ items.forEach((r,i)=>{
+  const v=data[i]
+  const level=!v.safe&&!v.uncertain?'跳过':eligible(v)?'可投递':'疑似可投递'
+  results.push({...r,...v,level})
+ })
+}
+async function requestVerdict(items,single,slot){
+ const controller=new AbortController()
+ judging.add(controller)
+ const timer=setTimeout(()=>controller.abort(),70000)
+ const mask=s=>redactText(s).replace(/[\w.+-]+@[\w.-]+|(?:\+?86)?1[3-9][\d -]{9,14}|https?:\/\/\S+|(?:微信|电话|联系人|邮箱|联系我)[：:\s]*\S+/gi,'[已隐藏]')
  try{
   await profileReady
-  if(!profile.focus.length&&!profile.accept.length)throw Error('请先在逐岗投递设置中添加优先或可投方向')
   if(!profileOK)throw Error('档案读取失败')
-  const payload=items.map(({job,who},id)=>({id,title:mask(job.title),jd:mask(who.jd.replaceAll(who.name,'[招聘人]')).slice(0,6000),
+  const payload=items.map(({job,who})=>({id:slot,title:mask(job.title),jd:mask(who.jd.replaceAll(who.name,'[招聘人]')).slice(0,6000),
    cases:related(job).map(x=>({...x,title:mask(x.title),jd:mask(x.jd)}))}))
-  const body=JSON.stringify({version:2,items:payload,profile:items.length?{...profile,bio:mask(profile.bio),extra:mask(profile.extra)}:null})
+  const writing=prepareWriting(payload),meta=aiUsage.request()
+  const normal=+$('threshold').value
+  const policy=customScoring()?{normal,focus:$('priority').checked?+$('low').value:normal}:null
+  const body=JSON.stringify({...meta,version:4,items:payload,single,policy,writing:writing?{...writing,bio:undefined}:null,profile:items.length?{...profile,bio:mask(profile.bio),extra:mask(profile.extra)}:null})
   const response=await fetch('http://127.0.0.1:17863/review',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:controller.signal})
   const data=await response.json()
   if(!response.ok||!Array.isArray(data)||data.length!==items.length)throw Error(data.error||'服务版本不匹配，请重启 JD-Start.cmd')
   check()
-  if(data.some((v,i)=>v?.id!==i||typeof v.safe!=='boolean'||typeof v.focus!=='boolean'||!Number.isInteger(v.score)||v.score<0||v.score>100||!['apply','skip'].includes(v.decision)||typeof v.reason!=='string'||!v.reason.trim()))throw Error('AI 结果无效，不放行岗位')
-  if(single)return data[0]
-  items.forEach((r,i)=>{
-   const v=data[i]
-   const level=!v.safe&&!v.uncertain?'跳过':eligible(v)?'可投递':'疑似可投递'
-   results.push({...r,...v,level})
-  })
+  if(data.some((v,i)=>v?.id!==slot||typeof v.safe!=='boolean'||typeof v.focus!=='boolean'||!Number.isInteger(v.score)||v.score<0||v.score>100||!['apply','skip'].includes(v.decision)||typeof v.reason!=='string'||!v.reason.trim()))throw Error('AI 结果无效，不放行岗位')
+  const drafts=[],plans=[]
+  for(const [i,v] of data.entries()){
+   const plan=v.draft
+   delete v.draft
+   if(single?!eligible(v):!v.safe&&!v.uncertain)continue
+   v.draft=checkedDraft(plan,payload[i],writing)
+   if(writing){drafts.push(v.draft);plans.push(plan)}
+   else if(customGreeting())aiUsage.localFallback([v.draft])
+  }
+  if(items.length)aiUsage.outcome(meta,drafts,writing,plans,true,false,single)
+  return data[0]
  }catch(e){throw Error(stop?'已停止':e.name==='TypeError'?'请先双击项目中的 JD-Start.cmd 并保持窗口打开':e.name==='AbortError'?'模型分析超时':e.message)}
- finally{clearTimeout(timer);controller=null}
+ finally{clearTimeout(timer);judging.delete(controller)}
 }
 async function review(){
  if(!$('aiMode').checked)return log('请先开启二级 AI 判断')
  if(!validPolicy())return log("请检查每日上限与预选分数")
- if(sendingBatch||reviewing||!await settingsReady||$('prefs').disabled)return
+ await libraryReady
+ if(!validPay()){dashboard.go('extraRules');payField.focus();return log('请先填写最低可接受月薪')}
+ if(!validGreeting())return log("请检查生成字数范围")
+ if(editingDraft||sendingBatch||reviewing||!await settingsReady||$('prefs').disabled)return
  const id=Number($('tabs').value),limit=Number($('num').value)
  if(!id||!Number.isInteger(limit)||limit<1||limit>100)return log('请选择职位页并填写 1–100 的整数')
  const c=filters()
  if(!c.label||c.rules.some(g=>g.conditions.some(t=>!t.word)))return log('请填写标签和岗位条件')
- reviewing=true;resetRun();footerState();stop=false;results=[];sourceKey=reviewKey()
+ if($('useText').checked&&!$('message').value.trim())return log('请先填写固定文案，用于生成失败时回退')
+ reviewing=true;aiUsage.begin();resetRun();footerState();stop=false;results=[];sourceKey=reviewKey()
  config={...config,...c}
  $('log').textContent='';$('choices').replaceChildren()
- freezeOptions(true)
+ freezeOptions(true);$('choices').inert=true
  const seen=new Set(),ids=new Set(),pending=[]
  let total=0,errors=0
  const show=msg=>{progressUI(total,limit,'筛选中');$('latest').textContent=msg;$('progress').textContent='已读取 '+total+' / '+limit+' · 已分析 '+results.length+' · '+msg}
  async function flush(){
   if(!pending.length)return
-  show('Codex 分析中')
-  await classifyJobs(pending.splice(0));paint()
+  show('AI 并行分析中')
+  await classifyJobs(pending.splice(0))
+  paint()
  }
  try{
   await refreshQuota();show('连接本地服务');await classifyJobs([])
@@ -188,7 +223,7 @@ async function review(){
   let jobs=await freshList(id)
   for(let turns=0;total<limit&&turns<500;turns++){
    check();show('筛选职位')
-   const job=nextJob(jobs.filter(x=>!seen.has(cardId(x))),new Set())
+   const job=await nextJob(id,jobs.filter(x=>!seen.has(cardId(x))),new Set())
    if(!job){
     const before=JSON.stringify(jobs)
     await call(id,'more')
@@ -206,12 +241,15 @@ async function review(){
     await wait(850)
     const info=await until(async()=>{
      const v=await call(id,'detail',job)
-     return v&&(v.action!=='立即沟通'||v.jd)?v:null
+     return v&&(!canChat(v.action)||v.jd)?v:null
     },'未能读取匹配的职位描述',9150)
     const who={...info,title:job.title},key=applicationKey(who)
-    if(info.action==='立即沟通'&&!history.has(key)&&!usedToday?.has(key)&&!ids.has(key)){
+    const why=screening(job,who,history)||await checkJobPay(job,who)
+    check()
+    if(why)initialSkip({...job,...who},why)
+    else if(canChat(info.action)&&!knownApplication(history,who)&&!usedToday?.has(key)&&!ids.has(key)){
      ids.add(key);pending.push({job,who,order:total++})
-    }else initialSkip({...job,...who},'历史已沟通或本轮重复')
+    }else initialSkip({...job,...who},canChat(info.action)?'近 72 小时已投递或本轮重复':'页面无可点击的沟通入口')
    }catch(e){
     if(stop||/页面提示限制|求职期望/.test(e.message))throw e
     errors++;outcome(job,'faults','读取异常',e.message);log(job.title+' · '+job.company+' · '+e.message)
@@ -224,8 +262,9 @@ async function review(){
  }catch(e){show(e.message);log(e.message)}
  finally{
   reviewing=false;$('phase').textContent=stop?'已停止':results.length?'待确认':'筛选结束';renderRun()
-  freezeOptions(false);paint()
+  freezeOptions(false);$('choices').inert=false;paint()
   updateCount()
+  if($('jdArchive').open)await showJD()
  }
 }
 async function locateReviewed(id,jobs,wanted){
@@ -240,6 +279,6 @@ async function locateReviewed(id,jobs,wanted){
   jobs=await call(id,'list')||[]
  }
 }
-$('review').onclick=review
-$('stop').addEventListener('click',()=>controller?.abort())
+
+$('stop').addEventListener('click',()=>{controller?.abort();abortJudgments()})
 updateCount()

@@ -107,7 +107,7 @@ function group(g={words:['']}){
  function add(t={}){
   const line=document.createElement('div')
   line.className='condition'
-  line.innerHTML='<input aria-label="岗位关键词" placeholder="例如 前端"><button class="remove" aria-label="删除条件">×</button>'
+  line.innerHTML='<input aria-label="岗位关键词" placeholder="例如 AI产品"><button class="remove" aria-label="删除条件">×</button>'
   line.prepend(relation('与上一条件的关系',t.join))
   const input=line.querySelector('input')
   input.value=t.word||''
@@ -128,7 +128,7 @@ function group(g={words:['']}){
  return row
 }
 function status(s,bad=false){
- el('notice').hidden=!bad;el('settingState').textContent=s
+ el('notice').hidden=false;el('saveNow').hidden=!bad;el('settingState').textContent=s
  el('settingState').style.color=bad?'#ad3027':'#006963'
 }
 function refresh(changed=true){
@@ -147,7 +147,7 @@ function refresh(changed=true){
  el('chooseFile').textContent=chosen?'更换图片':'上传图片'
  el('pictureName').textContent=chosen?chosen.name+' · '+Math.ceil(chosen.size/1024)+' KB':'请选择要发送的图片'
  const labels=c.codes.map(code=>areaNames[code]||code)
- el('basicInfo').textContent=[c.label,labels.length?labels.length+' 个地区':'不限地区',el('useText').checked?el('message').value.trim().length+' 字':'',el('useImage').checked?(chosen?'1 张图片':'待上传'):''].filter(Boolean).join(' · ')
+ el('basicInfo').textContent=[c.label,labels.length?labels.length+' 个地区':'不限地区'].filter(Boolean).join(' · ')
  el('keywordInfo').textContent=describe(c).replace('岗位名包含 ','')
  el('chars').textContent=el('message').value.trim().length+' 字'
  el('viewPhoto').hidden=el('removeFile').hidden=!chosen
@@ -197,6 +197,7 @@ async function draw(c){
  el('file').value=''
  await setPicture(c.file)
  refresh(false)
+ globalThis.showGreeting?.()
 }
 async function originalOptions(){
  return {...defaults,text:'',file:null}

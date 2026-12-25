@@ -1,29 +1,78 @@
 <!doctype html><html lang="zh-Hans"><meta charset="utf-8"><title>BOSS 职位助手</title>
 <link rel="icon" href="icons/icon-32.png"><link rel="stylesheet" href="panel.css">
-<body><main>
-<header class="mast"><div class="line"><img src="icons/icon-32.png" alt="" width="25"><h1>BOSS 职位助手</h1><span class="push" id="connected"></span>
-<button id="gear" class="plain" aria-label="设置" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button></div>
-<div id="tools" hidden class="line"><button id="save">保存设置</button><button id="reset">恢复默认</button><small>筛选与发送内容</small></div>
-<details id="source"><summary><span id="current">选择已登录的职位页</span></summary>
+<link rel="stylesheet" href="dashboard.css">
+<body>
+<header class="mast">
+<div class="line"><img src="icons/icon-32.png" alt="" width="25"><h1>BOSS 职位助手</h1><small>v2.6.3</small><span id="stateTag" class="push">待开始</span></div>
+<nav aria-label="工作台"><button data-view="home" aria-controls="home" aria-pressed="true">任务</button><button data-view="preferences" aria-controls="preferences" aria-pressed="false">设置</button><button data-view="archiveView" aria-controls="archiveView" aria-pressed="false">记录</button></nav>
+</header>
+<main>
+<div id="home">
+<details id="source"><summary><span id="connected"></span><span id="aiHealth" class="push"></span></summary>
+<small id="current"></small>
 <select id="tabs" aria-label="已打开的 BOSS 页面"></select>
 <div class="line"><input type="url" id="url" placeholder="粘贴已打开的完整网址" aria-label="职位页网址"><button id="match">匹配</button></div>
 <div class="line"><button id="scan">重新查找</button><button id="focus">定位到此页</button></div>
-<small>请先登录 BOSS 直聘，进入求职者的双栏职位列表。</small></details></header>
+<small>请先登录 BOSS 直聘，进入求职者的双栏职位列表。</small></details>
+<div id="attention" hidden role="status"><span id="diagnosis"></span><div class="line"><button id="retryCheck">重新检测</button><button id="fixConfig" class="plain">查看设置</button></div></div>
 <section id="today">
-<div class="line"><h2>今日投递</h2><small class="push">按本机沟通记录统计</small></div>
-<div class="line"><b id="spent">—</b><span class="muted">/</span><input aria-label="每日上限" title="点击编辑每日上限" id="daily" type="number" min="1" required><strong class="push" id="quota" aria-live="polite"></strong></div>
+<div class="line"><h2>今日沟通</h2><small class="push">本机统计</small></div>
+<div class="line"><b id="spent">—</b><span class="muted">/</span><button id="limitLink" class="plain" data-go="daily">—</button><strong class="push" id="quota" aria-live="polite"></strong></div>
 <progress id="balance" max="150" value="0"></progress>
-<label class="line"><b>逐岗投递（AI）</b><input id="aiMode" class="push" role="switch" type="checkbox" autocomplete="off" aria-controls="aiSettings"></label>
-<small id="keywordHint">按关键词和地区筛选，自动跳过已沟通岗位</small></section>
+</section>
+<div id="quick">
+<div class="line"><button id="modeLink" data-go="aiSettings">投递模式</button><label class="line push">逐岗投递（AI）<input id="aiMode" role="switch" type="checkbox" autocomplete="off" aria-controls="aiSettings"></label></div>
+<small id="keywordHint" hidden></small>
+<button data-go="greetings">打招呼与附件<small id="copyBrief"></small></button>
+<button data-go="keywords">筛选条件<small id="filterBrief"></small></button>
+</div>
+<section id="taskDelay">
+<div class="line"><label for="delayEnabled">任务等待时间</label>
+<div class="line push" id="delayRange">
+<input type="number" id="delayMin" min="0" max="3600" step="0.1" value="2" required aria-label="最短等待秒数">
+<span>–</span><input type="number" id="delayMax" min="0" max="3600" step="0.1" value="4" required aria-label="最长等待秒数"><span>秒</span>
+</div>
+<input type="checkbox" id="delayEnabled" role="switch" autocomplete="off" aria-controls="delayRange">
+</div>
+<small id="delayError" role="alert" hidden></small>
+</section>
+<section id="recovery" hidden><b>未完成批次</b><p id="resumeInfo"></p><div class="line"><button id="discard">放弃本次任务</button></div></section>
+<details id="task" open><summary><b>本次任务</b><small id="phase">待开始</small></summary>
+<progress id="meter" value="0" max="10" hidden></progress>
+<div id="liveJob"></div><div id="stats"></div><div id="latest" role="status"></div>
+<button id="thisReport" class="plain" hidden>查看本批报告 →</button><div id="choices" hidden></div>
+<div id="switcher" class="line" hidden><button id="sent">已沟通</button><button id="skips">已跳过</button><button id="faults">异常</button></div>
+<small id="overlap" hidden>异常可包含已沟通岗位，额度只计一次</small><small id="skipSummary" hidden></small><div id="outcomes"></div>
+</details>
+</div>
+<div id="preferences" hidden>
+<div class="sectionTitle line"><h2>投递设置</h2><button id="gear" class="plain push" aria-label="更多设置" aria-expanded="false" aria-controls="tools">更多操作</button></div>
+<div id="tools" hidden class="line"><button id="save">保存设置</button><button id="reset">恢复默认</button><small>筛选与发送内容</small></div>
+<section class="line" id="policyBar"><label for="daily">每日沟通上限</label><input aria-label="每日上限" title="点击编辑每日上限" id="daily" type="number" min="1" required><small>次</small></section>
+<details id="llmSettings"><summary><b>LLM API Key</b><small id="llmState">查看配置</small></summary>
+<label>接口地址（Base URL）<input id="llmBase" type="url" autocomplete="off" placeholder="https://api.deepseek.com"></label>
+<label>模型名称<input id="llmModel" autocomplete="off" placeholder="deepseek-flash"></label>
+<label>LLM API Key<input type="password" id="llmSecret" autocomplete="new-password" spellcheck="false" placeholder="输入新密钥，已保存的密钥不会回显"></label>
+<small>支持兼容 OpenAI Chat Completions、JSON 输出的 HTTPS 接口。使用当前 Windows 账户加密保存。验证会发送一次简短测试，可能产生少量费用。</small>
+<div class="line"><button id="llmSave">验证并保存</button><small role="status" id="llmNote"></small></div>
+</details>
 <fieldset id="prefs" disabled>
 <details id="basic"><summary><b>基本信息</b><small id="basicInfo"></small></summary>
-<label>求职期望标签 · 与职位页一致<input id="targetLabel" placeholder="填写页面上的完整标签"></label>
+<label>求职期望标签 · 与职位页一致<input id="targetLabel" placeholder="例如 AI产品经理（杭州）"></label>
 <label for="province">投递地区</label>
 <div class="picker"><select id="province" aria-label="省份"></select><select id="city" aria-label="城市"></select><select id="county" aria-label="区县"></select></div>
 <div class="line"><button id="addArea">＋ 添加地区</button><button id="clearAreas">不限地区</button></div>
 <div id="regions" aria-live="polite"></div>
-<div class="line"><label><input type="checkbox" id="useText"> 打招呼文本</label><small class="push" id="chars"></small><button id="expand">展开编辑</button></div>
-<textarea id="message" aria-label="发送文字" rows="4" placeholder="输入打招呼文案"></textarea>
+</details>
+<details id="greetings"><summary><b>打招呼与附件</b><small id="greetSummary"></small></summary>
+<div class="line"><label><input type="checkbox" id="useText"> 发送文字</label><label id="keywordSwitch" class="push"><input type="checkbox" id="keywordAI">AI打招呼文案</label></div>
+<div id="writing">
+<label id="styleLine" class="line">文案方式<select id="styleChoice"><option value="full">AI 完整定制</option><option value="opening">AI 开场白＋固定文案</option><option value="fixed">固定文案</option></select></label>
+<div class="line" id="lengthLine"><label id="lengthLabel" for="gmin">定制字数</label><input id="gmin" type="number" required min="1" max="2000" aria-label="最少字数">至<input id="gmax" type="number" required min="1" max="2000" aria-label="最多字数">字</div>
+<div class="line"><small id="libraryInfo"></small><button class="push" id="manageFacts">管理个人经历</button></div>
+<small id="writeHelp"></small>
+<div class="line"><label for="message">固定文案</label><small class="push" id="chars"></small><button id="expand">展开编辑</button></div>
+<textarea id="message" aria-label="发送文字" rows="4" placeholder="输入打招呼文案"></textarea></div>
 <label><input type="checkbox" id="useImage"> 发送图片</label>
 <article id="pictureBox" hidden><div class="line"><button id="viewPhoto" aria-label="查看大图"><img id="photo" hidden alt="待发图片预览"></button><small id="pictureName"></small><button id="chooseFile">上传图片</button><button id="removeFile">删除</button></div>
 <input hidden id="file" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG、JPG、WebP · 仅在正式发送时上传</small></article>
@@ -33,12 +82,20 @@
 <article id="rules"></article><button id="add">＋ 添加条件组</button>
 <label for="excludeWord">排除关键词</label><div id="negative"></div><input id="exclude" hidden>
 <p id="ruleText"></p><label>试匹配<input id="sample" placeholder="输入岗位名称"></label><output id="result" hidden></output>
-</details></fieldset>
+</details><details id="extraRules"><summary><b>投递限制</b><small id="ruleSummary"></small></summary>
+<div class="line"><label><input type="checkbox" id="payEnabled"> 最低可接受月薪</label><input id="monthlyTarget" type="number" required min="0.01" step="0.01" placeholder="如 18" aria-label="最低可接受月薪（千元）" style="width:92px;flex:0 1 92px">K</div>
+<small id="payError" class="warn" hidden>请填写大于 0 的月薪，最多两位小数。</small>
+<small>月薪上限达到所填金额即可投。填 18K 时，12–18K、20–35K 可投，13–17K 跳过。面议、区间不明或非月薪跳过。图片薪资需要本机 JD-Start.cmd。自动保存。</small>
+<small>同一招聘人、公司和岗位名，近 72 小时已投递则跳过，超过 72 小时可再次投递。</small>
+<div class="line"><label><input type="checkbox" id="agency"> 跳过猎头</label><label><input type="checkbox" id="outsourcing"> 排除岗位名或公司名含外包</label></div>
+<div class="line"><input id="companyRule" placeholder="公司名称" aria-label="公司名称"><button id="addCompany">加入黑名单</button></div><div id="blockList"></div></details></fieldset>
 <div id="notice" hidden><span id="settingState" role="status"></span><button id="saveNow">保存设置</button></div>
-<details id="aiSettings" hidden><summary><b>逐岗投递设置</b><small id="policy"></small></summary>
+<details id="aiSettings" hidden><summary><b>逐岗投递设置</b><small id="policy"></small></summary><small>逐岗投递按原列表顺序，AI 最多并行判断 6 岗。通过后逐个在新标签页沟通，发送后关闭并返回列表。</small>
+<label class="line"><input id="wholeList" type="checkbox" autocomplete="off">遍历整个列表</label>
+<small>仅用于逐岗自动投递。开启后忽略投递目标，持续加载职位，直至没有更多岗位、达到每日上限或手动停止。</small>
 <details><summary id="service">检查 AI 服务</summary><p id="serviceHelp"></p><button id="ping">重新检测</button></details>
-<details><summary>求职档案与方向</summary>
-<small>仅在分析岗位时，将档案、偏好、相关案例与岗位描述交给 Codex。请勿填写联系方式。</small>
+<details><summary>求职档案与方向</summary><small>用于判断岗位是否适合。打招呼引用的经历在「打招呼与附件」中管理。</small>
+<small>仅在分析岗位时，将档案、偏好、相关案例与岗位描述交给 所选 LLM 服务。请勿填写联系方式。</small>
 <label>个人背景<textarea id="bio" maxlength="2500" rows="4"></textarea></label><button id="importBio">从打招呼文本导入</button>
 <div id="directions"></div><div id="flexibility"></div>
 <label>补充判断要求<textarea id="extra" maxlength="1200" rows="3"></textarea></label>
@@ -50,19 +107,41 @@
 <label><input type="checkbox" id="priority"> 重点方向放宽</label>
 <label id="lowLine" class="line">最低分数<input id="low" type="number" min="0" max="100" required></label></div>
 </details>
-<details id="task" open><summary><b>本次任务</b><small id="phase">待开始</small></summary>
-<progress id="meter" value="0" max="10" hidden></progress>
-<div id="stats"></div><div id="latest" role="status"></div>
-<div id="choices" hidden></div>
-<div id="switcher" class="line" hidden><button id="sent">已投递</button><button id="skips">已跳过</button><button id="faults">异常</button></div>
-<div id="outcomes"></div>
-<details><summary>运行日志</summary><div id="progress">任务范围 1–100</div><pre id="log"></pre></details>
-<details id="reports"><summary>异常报告</summary><select id="batch" aria-label="任务批次"></select><pre id="issues">暂无报告</pre><button id="export">导出本批 JSON</button></details></details>
+<small id="aiTip">在任务页开启「逐岗投递（AI）」后可设置判断标准。关键词模式也可单独启用 AI 打招呼文案。</small>
+</div>
+<div id="archiveView" hidden>
+<nav aria-label="本地记录"><button data-view="history" aria-controls="history" aria-pressed="true">投递记录</button><button data-view="jdArchive" aria-controls="jdArchive" aria-pressed="false">JD 库</button><button data-view="reports" aria-controls="reports" aria-pressed="false">异常报告</button><button data-view="runLog" aria-controls="runLog" aria-pressed="false">运行日志</button><button data-view="usageView" aria-controls="usageView" aria-pressed="false">AI 用量</button></nav>
+<details id="usageView" hidden><summary>AI 用量</summary>
+<div class="line"><select aria-label="用量统计范围" id="usageRange"><option value="1">今日</option><option value="batch">本次任务</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select><button class="push" id="usageRefresh">刷新</button></div>
+<div id="usageBody" aria-live="polite"></div></details>
 <details id="history"><summary><b>本地投递记录</b><small id="total"></small></summary>
 <div class="line"><select id="range" aria-label="日期范围"><option value="today">今日</option><option value="all">全部</option><option value="date">自定义日期</option></select><input type="search" id="search" placeholder="搜索岗位、公司或招聘者"></div>
 <div id="dates" class="line" hidden><input type="date" id="from" aria-label="起始日期">至<input type="date" id="to" aria-label="结束日期"></div><div id="records"></div></details>
+<details hidden id="jdArchive"><summary><b>本地 JD 记录</b><small id="jdCount">含跳过岗位</small></summary>
+<input id="jdSearch" type="search" placeholder="搜索岗位、公司、跳过原因或 JD">
+<small>初筛前从当前职位页读取，单独保存，不计入投递次数。</small><div id="jdRows"></div></details>
+<details hidden id="reports"><summary>异常报告</summary><select id="batch" aria-label="任务批次"></select><pre id="issues">暂无报告</pre><button id="recheck">只读复核本批</button> <button id="export">导出本批 JSON</button></details>
+<details id="runLog" hidden><summary>本次运行日志</summary><div id="progress">任务范围 1–100</div><pre id="log"></pre></details>
+</div>
 </main>
-<footer><span id="busyText"></span><div id="stepper" class="line"><label for="num">任务数</label><button id="minus" aria-label="减少任务">−</button><input id="num" type="number" min="1" max="100" value="10"><button id="plus" aria-label="增加任务">＋</button></div>
-<button id="review" hidden>AI 筛选</button><button id="autoRun" class="primary">开始投递</button><button id="back" hidden>返回</button><button id="send" hidden class="primary" disabled>确认投递</button><button id="stop" hidden disabled>停止任务</button></footer>
+<footer><button id="returnHome" hidden>返回任务</button><button id="resume" class="primary" hidden>继续投递</button><span id="busyText"></span><div id="stepper" class="line"><label for="num" title="按已核实发送的岗位计数">投递目标</label><button id="minus" aria-label="减少任务">−</button><input id="num" type="number" min="1" max="100" value="10"><button id="plus" aria-label="增加任务">＋</button></div>
+<button id="autoRun" class="primary">开始投递</button><button id="back" hidden>返回</button><button id="send" hidden class="primary" disabled>确认投递</button><button id="stop" hidden disabled>停止任务</button></footer>
+<dialog id="library" aria-labelledby="libraryTitle">
+<header class="line"><h2 id="libraryTitle">个人经历库</h2><button id="exitFacts" class="push">返回</button></header>
+<p>分条 TXT 可离线导入，不会更换投递图片。图片、PDF 和 AI 分析需要启动 JD-Start.cmd。</p>
+<div class="line"><button id="pickResume">导入简历 / TXT</button><button id="pasteResume">粘贴文字</button><button id="fromIntro">从固定文案导入</button></div>
+<input type="file" id="resumeSource" hidden accept=".txt,.pdf,image/png,image/jpeg,image/webp">
+<section id="importArea" hidden>
+<label>简历文字<textarea id="localText" rows="6" maxlength="30000"></textarea></label>
+<button id="redact">本地脱敏 / 整理分条</button><button id="discardImport">取消导入</button>
+<div id="maskedArea" hidden><label>核对将交给 所选 LLM 服务 的文字<textarea id="masked" rows="7" maxlength="30000"></textarea></label>
+<small>请删去遗漏的姓名、联系方式、住址等。分析只发送上方文字，结果追加到草稿。</small>
+<button id="parseFacts">确认脱敏文字并分析</button></div></section>
+<p id="factsStatus" role="status"></p>
+<div class="line"><b>可引用经历</b><button class="push" id="addFact">＋ 添加经历</button></div>
+<small>勾选允许引用的内容。请核对事实、数字、单位和归属，尽量填写可独立使用的短句。已启用的经历会用于 所选 LLM 服务 文案生成。</small>
+<div id="entries"></div>
+<div class="line factActions"><button id="cancelFacts">取消</button><button class="primary" id="saveFacts">确认并保存档案</button></div>
+</dialog>
 <dialog id="viewer"><form method="dialog"><button>关闭</button></form><img alt="图片预览" id="large"></dialog>
-<script src="areas.js"></script><script src="settings.js"></script><script src="workspace.js"></script><script src="panel.js"></script><script src="review.js"></script></body></html>
+<script src="areas.js"></script><script src="settings.js"></script><script src="workspace.js"></script><script src="panel.js"></script><script src="reliability.js"></script><script src="greeting.js"></script><script src="review.js"></script><script src="jd-archive.js"></script><script src="usage.js"></script><script src="dashboard.js"></script></body></html>

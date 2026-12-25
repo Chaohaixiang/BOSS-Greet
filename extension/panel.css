@@ -22,9 +22,9 @@ textarea{resize:vertical;display:block}
 label{display:block;font-size:13px}
 label:not(.line)>input:not([type=checkbox]),label textarea{margin-top:5px}
 input[type=checkbox]{min-height:0;width:16px;height:16px;vertical-align:-3px;margin:0 4px 0 0}
-#aiMode{appearance:none;width:36px;height:21px;border:0;border-radius:20px;background:#82918f;padding:3px;margin:0 0 0 auto}
-#aiMode:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:50%;transition:transform .14s}
-#aiMode:checked{background:#007f78}#aiMode:checked:before{transform:translateX(15px)}
+:is(#aiMode,#delayEnabled){appearance:none;width:36px;height:21px;border:0;border-radius:20px;background:#82918f;padding:3px;margin:0 0 0 auto}
+:is(#aiMode,#delayEnabled):before{content:"";display:block;background:white;width:15px;height:15px;border-radius:50%;transition:transform .14s}
+:is(#aiMode,#delayEnabled):checked{background:#007f78}:is(#aiMode,#delayEnabled):checked:before{transform:translateX(15px)}
 summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:28px}
 summary:after{content:"";flex:none;width:7px;height:7px;border:solid #637a78;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 4px auto}
 details[open]>summary:after{transform:rotate(225deg);margin-block:4px 0}
@@ -89,3 +89,34 @@ footer{gap:5px}footer button,.primary{padding-inline:8px}
 .picker select{padding-inline:3px}.feedback button,#switcher button{padding-inline:4px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.pay{display:inline-block;vertical-align:middle;white-space:nowrap;color:#006963;font-weight:500}.pay img{display:block;height:18px;max-width:100%;object-fit:contain}
+
+#blockList select{width:108px}#extraRules .line{margin:8px 0}#extraRules input:not([type=checkbox]){min-width:0}#recovery{background:#edf8f6;padding:12px}#recovery p{margin:6px 0}
+
+#lengthLine input{width:75px}
+#styleChoice{max-width:68%;margin-left:auto}
+#library{width:560px;color:var(--ink);padding:0 16px;overscroll-behavior:contain}
+#library::backdrop{background:#10242066}
+#library header,#library .factActions{position:sticky;background:white;padding:12px 0;z-index:1}
+#library header{top:0;border-bottom:1px solid var(--line)}
+#library .factActions{bottom:0;justify-content:flex-end;border-top:1px solid var(--line)}
+#library section{padding:10px 0}
+#entries article{margin:12px 0;border-block-start:1px solid var(--line);padding-top:10px}
+#entries select{width:92px}
+#entries input[type=checkbox]{flex:none}
+#library .line,#greetings .line,.draftEditor .line{flex-wrap:wrap}
+#entries .line input:not([type=checkbox]){flex:1}
+#entries textarea,.draftEditor textarea{margin:6px 0}
+#factsStatus,.draftEditor summary{color:var(--brand)}
+#library small,#writeHelp{display:block;line-height:1.6}
+#writeHelp:empty{display:none}
+#writing>.line{margin-top:9px}
+.draftEditor{margin:8px 0}
+
+.skipLabel{display:block;font-size:13px;font-weight:600;color:var(--brand);overflow-wrap:anywhere}
+.skipNote,#skipSummary{line-height:1.6;overflow-wrap:anywhere}
+#skipSummary:not([hidden]){display:block;margin:4px 0 10px}
+#jdSearch{width:100%}
+.skippedRow>div:first-child{min-width:0;flex:1}
+.skippedRow>div:nth-child(2){flex-shrink:0}
+.skippedRow .title{overflow-wrap:anywhere}

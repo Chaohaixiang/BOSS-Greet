@@ -19,3 +19,11 @@
 !/extension/workspace.js
 !/JD-Start.cmd
 !/jd-service.cjs
+!/extension/dashboard.css
+!/extension/dashboard.js
+!/extension/greeting.js
+!/extension/jd-archive.js
+!/extension/reliability.js
+!/extension/usage.js
+!/resume-ocr.ps1
+!/AI-SETUP.md
