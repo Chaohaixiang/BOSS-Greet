@@ -1,4 +1,4 @@
-# ![BOSS 职位助手 · BOSS Greet](boss-greet.png)
+![BOSS 职位助手 · BOSS Greet](https://raw.githubusercontent.com/Chaohaixiang/BOSS-Greet/a35c9f3a7d4610763347277338ccd52c50330604/boss-greet.png)
 
 在 Edge 或 Chrome 中筛选 BOSS 直聘职位，按你的设置发送打招呼文字和简历图片。可以只用关键词，也可以让大模型阅读职位描述、判断匹配度并撰写开场白。
 
